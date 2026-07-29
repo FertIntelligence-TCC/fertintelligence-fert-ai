@@ -51,3 +51,27 @@ Este MVP usa embeddings lexicais locais com hashing + FAISS para evitar dependê
 O histórico do chat permanece apenas em memória e expira. Reiniciar o serviço encerra
 as sessões. O conteúdo de recomendação recebido pelo chat é fornecido pelo cliente e
 não deve ser tratado como documento autenticado ou imutável.
+
+## Render
+
+O `render.yaml` cria o Web Service `fertintelligence-fert-ai`. No fluxo
+**New + > Blueprint**, conecte este repositório e a branch `m-fertilization`.
+Preencha manualmente as variáveis `sync: false`:
+
+- `DEEPSEEK_API_KEY`;
+- `SPRING_JWT_PUBLIC_KEY`, com a chave pública correspondente à chave privada
+  RS256 usada pelo backend principal.
+
+O issuer (`SPRING_JWT_ISSUER`) também deve coincidir com o backend. A configuração
+de CORS aceita origens explícitas separadas por vírgulas.
+
+Testes rápidos:
+
+```bash
+curl http://localhost:8001/health
+curl -X POST http://localhost:8001/api/ai/chat \
+  -H 'Authorization: Bearer <TOKEN>' \
+  -H 'Content-Type: application/json' \
+  -d '{"session_id":"00000000-0000-0000-0000-000000000000","question":"Olá"}'
+pytest
+```

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    runtime: python
+    name: fertintelligence-fert-ai
+    branch: m-fertilization
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: FERT_AI_ALLOWED_ORIGINS
+        value: https://fertintelligence-client.onrender.com
+      - key: SPRING_JWT_ISSUER
+        value: spring-security-jwt
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: SPRING_JWT_PUBLIC_KEY
+        sync: false
