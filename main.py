@@ -2,31 +2,39 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import router as ai_router
+from app.core.config import get_allowed_origins
 
 
-app = FastAPI(
-    title="FertIntelligence Fert AI",
-    description="Microserviço RAG agronômico com DeepSeek para o FertIntelligence.",
-    version="0.1.0",
-)
+def create_app() -> FastAPI:
+    application = FastAPI(
+        title="FertIntelligence Fert AI",
+        description="Microserviço RAG agronômico com DeepSeek para o FertIntelligence.",
+        version="0.2.0",
+    )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=get_allowed_origins(),
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
-app.include_router(ai_router)
+    application.include_router(ai_router)
+
+    @application.get("/health")
+    async def public_health():
+        return {"status": "ok"}
+
+    @application.get("/")
+    async def root():
+        return {
+            "status": "ok",
+            "service": "fertintelligence-fert-ai",
+            "health": "/health",
+        }
+
+    return application
 
 
-@app.get("/")
-def root():
-    return {
-        "status": "ok",
-        "service": "fertintelligence-fert-ai",
-        "docs": "/docs",
-        "health": "/api/ai/health",
-        "chat": "/api/ai/chat",
-    }
+app = create_app()

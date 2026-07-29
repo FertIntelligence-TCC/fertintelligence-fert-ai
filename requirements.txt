@@ -5,3 +5,5 @@ pypdf
 openai
 numpy
 faiss-cpu
+langgraph==1.2.10
+PyJWT[crypto]==2.13.0

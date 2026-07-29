@@ -2,6 +2,7 @@ import json
 import re
 from pathlib import Path
 from collections import Counter
+from functools import lru_cache
 
 from app.rag.embeddings.hash_provider import HashEmbeddingProvider
 
@@ -28,6 +29,11 @@ def _load_documents() -> list[dict]:
 
     with DOCUMENTS_PATH.open("r", encoding="utf-8") as f:
         return json.load(f)
+
+
+@lru_cache(maxsize=1)
+def _load_vector_store():
+    return faiss.read_index(str(INDEX_PATH)), _load_documents()
 
 
 def _get_text(doc: dict) -> str:
@@ -86,8 +92,7 @@ def retrieve_sources(question: str, top_k: int = 5) -> list[dict]:
     if not INDEX_PATH.exists():
         raise FileNotFoundError(f"Arquivo não encontrado: {INDEX_PATH}")
 
-    index = faiss.read_index(str(INDEX_PATH))
-    documents = _load_documents()
+    index, documents = _load_vector_store()
 
     top_k = max(1, min(int(top_k), 20))
     search_k = min(max(top_k * 12, 30), len(documents))

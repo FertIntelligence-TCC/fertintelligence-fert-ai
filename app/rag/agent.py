@@ -26,10 +26,31 @@ DEEPSEEK_API_KEY = _get_config_value("DEEPSEEK_API_KEY")
 DEEPSEEK_BASE_URL = _get_config_value("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 DEEPSEEK_MODEL = _get_config_value("DEEPSEEK_MODEL", "deepseek-chat")
 
-client = OpenAI(
-    api_key=DEEPSEEK_API_KEY,
-    base_url=DEEPSEEK_BASE_URL,
-)
+def _create_client() -> OpenAI:
+    if not DEEPSEEK_API_KEY:
+        raise RuntimeError("DEEPSEEK_API_KEY não configurada.")
+    return OpenAI(
+        api_key=DEEPSEEK_API_KEY,
+        base_url=DEEPSEEK_BASE_URL,
+    )
+
+
+def complete_prompt(prompt: str) -> str:
+    response = _create_client().chat.completions.create(
+        model=DEEPSEEK_MODEL,
+        messages=[
+            {
+                "role": "system",
+                "content": "Você é um assistente agronômico técnico e rigoroso com as fontes.",
+            },
+            {
+                "role": "user",
+                "content": prompt,
+            },
+        ],
+        temperature=0.2,
+    )
+    return response.choices[0].message.content or ""
 
 
 def _build_context(sources: list[dict]) -> str:
@@ -71,22 +92,7 @@ PERGUNTA:
 {question}
 """
 
-    response = client.chat.completions.create(
-        model=DEEPSEEK_MODEL,
-        messages=[
-            {
-                "role": "system",
-                "content": "Você é um assistente agronômico técnico e rigoroso com as fontes.",
-            },
-            {
-                "role": "user",
-                "content": prompt,
-            },
-        ],
-        temperature=0.2,
-    )
-
-    answer = response.choices[0].message.content
+    answer = complete_prompt(prompt)
 
     citations = [
         {

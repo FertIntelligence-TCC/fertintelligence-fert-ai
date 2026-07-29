@@ -17,5 +17,44 @@ CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "1400"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "250"))
 TOP_K = int(os.getenv("TOP_K", "5"))
 
-if not DEEPSEEK_API_KEY:
-    raise RuntimeError("DEEPSEEK_API_KEY não definida no .env")
+SPRING_JWT_ISSUER = os.getenv("SPRING_JWT_ISSUER", "spring-security-jwt")
+SPRING_JWT_PUBLIC_KEY = os.getenv("SPRING_JWT_PUBLIC_KEY")
+SPRING_JWT_PUBLIC_KEY_PATH = os.getenv("SPRING_JWT_PUBLIC_KEY_PATH")
+
+FERT_AI_SESSION_TTL_MINUTES = int(os.getenv("FERT_AI_SESSION_TTL_MINUTES", "60"))
+FERT_AI_MAX_SESSIONS = int(os.getenv("FERT_AI_MAX_SESSIONS", "500"))
+FERT_AI_MAX_MESSAGES_PER_SESSION = int(
+    os.getenv("FERT_AI_MAX_MESSAGES_PER_SESSION", "50")
+)
+FERT_AI_MAX_QUESTION_CHARS = int(os.getenv("FERT_AI_MAX_QUESTION_CHARS", "4000"))
+FERT_AI_MAX_CONTEXT_CHARS = int(os.getenv("FERT_AI_MAX_CONTEXT_CHARS", "120000"))
+
+
+def get_allowed_origins() -> list[str]:
+    raw_origins = os.getenv("FERT_AI_ALLOWED_ORIGINS", "http://localhost:5173")
+    origins = []
+    for value in raw_origins.split(","):
+        origin = value.strip().rstrip("/")
+        if origin and origin != "*" and origin not in origins:
+            origins.append(origin)
+    if not origins:
+        raise RuntimeError("FERT_AI_ALLOWED_ORIGINS deve conter ao menos uma origem explícita")
+    return origins
+
+
+def get_jwt_public_key() -> str:
+    inline_key = os.getenv("SPRING_JWT_PUBLIC_KEY", SPRING_JWT_PUBLIC_KEY)
+    if inline_key and inline_key.strip():
+        return inline_key.replace("\\n", "\n").strip()
+
+    configured_path = os.getenv(
+        "SPRING_JWT_PUBLIC_KEY_PATH",
+        SPRING_JWT_PUBLIC_KEY_PATH,
+    )
+    if configured_path and configured_path.strip():
+        key_path = Path(configured_path).expanduser()
+        return key_path.read_text(encoding="utf-8").strip()
+
+    raise RuntimeError(
+        "Configure SPRING_JWT_PUBLIC_KEY ou SPRING_JWT_PUBLIC_KEY_PATH"
+    )
