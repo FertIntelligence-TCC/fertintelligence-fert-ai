@@ -11,7 +11,6 @@ from openai import (
     RateLimitError,
 )
 
-from app.core import config
 from app.llm import retry
 from app.rag import agent
 from app.recommendation import narrative
@@ -120,10 +119,20 @@ class FakeClient:
         self.chat = SimpleNamespace(completions=completions)
 
 
+class FakeProvider:
+    model = "gemini-test-model"
+
+    def __init__(self, client):
+        self._client = client
+
+    def create_client(self):
+        return self._client
+
+
 def test_chat_raises_controlled_error_after_retries(monkeypatch, retry_spies):
     completions = FailingCompletions()
-    monkeypatch.setattr(agent, "_create_client", lambda: FakeClient(completions))
-    monkeypatch.setattr(config, "GEMINI_MODEL", "gemini-test-model")
+    selected = FakeProvider(FakeClient(completions))
+    monkeypatch.setattr(agent, "get_provider_config", lambda: selected)
 
     with pytest.raises(
         retry.LLMTemporarilyUnavailableError,
@@ -137,9 +146,9 @@ def test_chat_raises_controlled_error_after_retries(monkeypatch, retry_spies):
 
 def test_narrative_preserves_fallback_after_retries(monkeypatch, retry_spies):
     completions = FailingCompletions()
-    monkeypatch.setattr(narrative, "_create_client", lambda: FakeClient(completions))
+    selected = FakeProvider(FakeClient(completions))
+    monkeypatch.setattr(narrative, "get_provider_config", lambda: selected)
     monkeypatch.setattr(narrative, "retrieve_sources", lambda *_args, **_kwargs: [])
-    monkeypatch.setattr(config, "GEMINI_MODEL", "gemini-test-model")
     original = "Laudo original com conteúdo técnico."
 
     result = narrative.improve_recommendation_narrative(original)

@@ -11,9 +11,15 @@ services:
         value: https://fertintelligence-client.onrender.com
       - key: SPRING_JWT_ISSUER
         value: spring-security-jwt
+      - key: LLM_PROVIDER
+        value: gemini
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_MODEL
+        value: deepseek-chat
       - key: SPRING_JWT_PUBLIC_KEY
         sync: false

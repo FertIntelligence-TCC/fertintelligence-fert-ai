@@ -1,8 +1,6 @@
 import logging
 
-from openai import OpenAI
-
-from app.core import config
+from app.llm.provider import get_provider_config
 from app.llm.retry import call_with_retry
 from app.rag.retriever import retrieve_sources
 
@@ -10,22 +8,12 @@ from app.rag.retriever import retrieve_sources
 logger = logging.getLogger(__name__)
 
 
-def _create_client() -> OpenAI:
-    if not config.GEMINI_API_KEY:
-        raise RuntimeError("A chave do provedor de IA não está configurada.")
-    return OpenAI(
-        api_key=config.GEMINI_API_KEY,
-        base_url=config.GEMINI_BASE_URL,
-        timeout=12.0,
-        max_retries=0,
-    )
-
-
 def complete_prompt(prompt: str) -> str:
-    client = _create_client()
+    provider = get_provider_config()
+    client = provider.create_client()
     response = call_with_retry(
         lambda: client.chat.completions.create(
-            model=config.GEMINI_MODEL,
+            model=provider.model,
             messages=[
                 {
                     "role": "system",

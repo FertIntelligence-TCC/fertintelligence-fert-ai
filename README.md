@@ -10,7 +10,7 @@ Assistente técnico conversacional baseado em RAG para responder perguntas sobre
 
 - Python
 - FastAPI
-- Gemini API pela camada OpenAI-compatible
+- Gemini ou DeepSeek pela camada OpenAI-compatible
 - FAISS
 - PyPDF
 - NumPy
@@ -19,8 +19,9 @@ Assistente técnico conversacional baseado em RAG para responder perguntas sobre
 
 ## Rodando localmente
 
-1. Crie o arquivo `.env` com `GEMINI_API_KEY`, `GEMINI_MODEL` e, se
-   necessário, `GEMINI_BASE_URL`. A chave deve existir somente neste serviço.
+1. Crie o arquivo `.env`, escolha `LLM_PROVIDER=gemini` ou
+   `LLM_PROVIDER=deepseek` e configure a chave correspondente. A chave deve
+   existir somente neste serviço.
 2. Instale as dependências com `pip install -r requirements.txt`.
 3. Gere o índice RAG com `python -m app.rag.ingest`.
 4. Suba o servidor com `uvicorn main:app --reload --host 0.0.0.0 --port 8001`.
@@ -33,10 +34,17 @@ Assistente técnico conversacional baseado em RAG para responder perguntas sobre
 
 ## Variáveis de ambiente
 
+- `LLM_PROVIDER` (`gemini` por padrão; aceita `gemini` ou `deepseek`)
+- `LLM_MODEL` (sobrescrita opcional do modelo do provedor selecionado)
+- `OPENAI_API_KEY` (fallback opcional para a chave do provedor selecionado)
+- `OPENAI_BASE_URL` (sobrescrita opcional da URL OpenAI-compatible)
 - `GEMINI_API_KEY`
 - `GEMINI_MODEL` (padrão `gemini-3.5-flash`)
 - `GEMINI_BASE_URL` (padrão
   `https://generativelanguage.googleapis.com/v1beta/openai/`)
+- `DEEPSEEK_API_KEY`
+- `DEEPSEEK_MODEL` (padrão `deepseek-chat`)
+- `DEEPSEEK_BASE_URL` (padrão `https://api.deepseek.com`)
 - `SPRING_JWT_PUBLIC_KEY` ou `SPRING_JWT_PUBLIC_KEY_PATH`
 - `SPRING_JWT_ISSUER`
 - `FERT_AI_ALLOWED_ORIGINS`
@@ -61,24 +69,26 @@ O `render.yaml` cria o Web Service `fertintelligence-fert-ai`. No fluxo
 Preencha manualmente as variáveis `sync: false`:
 
 - `GEMINI_API_KEY`;
+- `DEEPSEEK_API_KEY`;
 - `SPRING_JWT_PUBLIC_KEY`, com a chave pública correspondente à chave privada
   RS256 usada pelo backend principal.
 
 O issuer (`SPRING_JWT_ISSUER`) também deve coincidir com o backend. A configuração
 de CORS aceita origens explícitas separadas por vírgulas.
 
-A chave Gemini é um segredo exclusivo do serviço Fert-AI. Não a configure no
-frontend ou no backend. Limites de requisições e tokens dependem do projeto e
-do tier no Google AI Studio; ao excedê-los, o provedor pode responder com
-HTTP 429. O chat converte falhas do modelo em indisponibilidade temporária e a
-revisão narrativa preserva o laudo original.
+As chaves dos provedores são segredos exclusivos do serviço Fert-AI. Não as
+configure no frontend ou no backend. A chave específica do provedor tem
+precedência sobre `OPENAI_API_KEY`; `LLM_MODEL` e `OPENAI_BASE_URL`, quando
+definidas, sobrescrevem o modelo e a URL específicos. Limites de requisições e
+tokens dependem do provedor e do plano. O chat converte falhas do modelo em
+indisponibilidade temporária e a revisão narrativa preserva o laudo original.
 
 ## Rollback do provedor
 
-Para um rollback emergencial, restaure uma revisão anterior do serviço e suas
-variáveis de ambiente correspondentes. Não mantenha dois provedores ativos na
-mesma revisão e remova credenciais obsoletas somente depois de validar a nova
-versão.
+Para alternar sem mudar o código, configure `LLM_PROVIDER=deepseek` e
+`DEEPSEEK_API_KEY`, ou `LLM_PROVIDER=gemini` e `GEMINI_API_KEY`, e reinicie o
+serviço. Como rollback, restaure o valor anterior de `LLM_PROVIDER` e faça novo
+deploy. Remova credenciais obsoletas somente depois de validar a troca.
 
 Testes rápidos:
 
