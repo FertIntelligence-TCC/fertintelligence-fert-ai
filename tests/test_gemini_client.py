@@ -50,7 +50,8 @@ def test_chat_client_uses_gemini_configuration(monkeypatch):
     assert captured == {
         "api_key": "test-key",
         "base_url": GEMINI_BASE_URL,
-        "timeout": 30.0,
+        "timeout": 12.0,
+        "max_retries": 0,
     }
 
 
@@ -126,7 +127,8 @@ def test_narrative_client_uses_gemini_configuration(monkeypatch):
     assert captured == {
         "api_key": "test-key",
         "base_url": GEMINI_BASE_URL,
-        "timeout": 30.0,
+        "timeout": 12.0,
+        "max_retries": 0,
     }
 
 

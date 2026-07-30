@@ -3,6 +3,7 @@ import logging
 from openai import OpenAI
 
 from app.core import config
+from app.llm.retry import call_with_retry
 from app.rag.retriever import retrieve_sources
 
 
@@ -15,7 +16,8 @@ def _create_client() -> OpenAI:
     return OpenAI(
         api_key=config.GEMINI_API_KEY,
         base_url=config.GEMINI_BASE_URL,
-        timeout=30.0,
+        timeout=12.0,
+        max_retries=0,
     )
 
 
@@ -184,23 +186,27 @@ LAUDO ORIGINAL:
 """
 
     try:
-        response = _create_client().chat.completions.create(
-            model=config.GEMINI_MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "Você é um revisor técnico conservador. "
-                        "Sua única tarefa é melhorar a redação sem adicionar, remover ou inferir conteúdo. "
-                        "Se houver risco de inferência, preserve o texto original."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": prompt,
-                },
-            ],
-            temperature=0,
+        client = _create_client()
+        response = call_with_retry(
+            lambda: client.chat.completions.create(
+                model=config.GEMINI_MODEL,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Você é um revisor técnico conservador. "
+                            "Sua única tarefa é melhorar a redação sem adicionar, remover ou inferir conteúdo. "
+                            "Se houver risco de inferência, preserve o texto original."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt,
+                    },
+                ],
+                temperature=0,
+            ),
+            logger=logger,
         )
     except Exception:
         logger.warning("AI provider narrative generation failed; returning original technical report")

@@ -1,7 +1,13 @@
+import logging
+
 from openai import OpenAI
 
 from app.core import config
+from app.llm.retry import call_with_retry
 from app.rag.retriever import retrieve_sources
+
+
+logger = logging.getLogger(__name__)
 
 
 def _create_client() -> OpenAI:
@@ -10,24 +16,29 @@ def _create_client() -> OpenAI:
     return OpenAI(
         api_key=config.GEMINI_API_KEY,
         base_url=config.GEMINI_BASE_URL,
-        timeout=30.0,
+        timeout=12.0,
+        max_retries=0,
     )
 
 
 def complete_prompt(prompt: str) -> str:
-    response = _create_client().chat.completions.create(
-        model=config.GEMINI_MODEL,
-        messages=[
-            {
-                "role": "system",
-                "content": "Você é um assistente agronômico técnico e rigoroso com as fontes.",
-            },
-            {
-                "role": "user",
-                "content": prompt,
-            },
-        ],
-        temperature=0.2,
+    client = _create_client()
+    response = call_with_retry(
+        lambda: client.chat.completions.create(
+            model=config.GEMINI_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": "Você é um assistente agronômico técnico e rigoroso com as fontes.",
+                },
+                {
+                    "role": "user",
+                    "content": prompt,
+                },
+            ],
+            temperature=0.2,
+        ),
+        logger=logger,
     )
     return response.choices[0].message.content or ""
 
