@@ -1,43 +1,22 @@
-import os
 from openai import OpenAI
 
+from app.core import config
 from app.rag.retriever import retrieve_sources
 
-try:
-    from app.core import config
-except Exception:
-    config = None
-
-
-def _get_config_value(name: str, default: str | None = None) -> str | None:
-    if config is not None:
-        settings = getattr(config, "settings", None)
-
-        if settings is not None and hasattr(settings, name):
-            return getattr(settings, name)
-
-        if hasattr(config, name):
-            return getattr(config, name)
-
-    return os.getenv(name, default)
-
-
-DEEPSEEK_API_KEY = _get_config_value("DEEPSEEK_API_KEY")
-DEEPSEEK_BASE_URL = _get_config_value("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
-DEEPSEEK_MODEL = _get_config_value("DEEPSEEK_MODEL", "deepseek-chat")
 
 def _create_client() -> OpenAI:
-    if not DEEPSEEK_API_KEY:
-        raise RuntimeError("DEEPSEEK_API_KEY não configurada.")
+    if not config.GEMINI_API_KEY:
+        raise RuntimeError("A chave do provedor de IA não está configurada.")
     return OpenAI(
-        api_key=DEEPSEEK_API_KEY,
-        base_url=DEEPSEEK_BASE_URL,
+        api_key=config.GEMINI_API_KEY,
+        base_url=config.GEMINI_BASE_URL,
+        timeout=30.0,
     )
 
 
 def complete_prompt(prompt: str) -> str:
     response = _create_client().chat.completions.create(
-        model=DEEPSEEK_MODEL,
+        model=config.GEMINI_MODEL,
         messages=[
             {
                 "role": "system",

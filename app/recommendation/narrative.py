@@ -9,10 +9,14 @@ from app.rag.retriever import retrieve_sources
 logger = logging.getLogger(__name__)
 
 
-client = OpenAI(
-    api_key=config.DEEPSEEK_API_KEY,
-    base_url=config.DEEPSEEK_BASE_URL,
-)
+def _create_client() -> OpenAI:
+    if not config.GEMINI_API_KEY:
+        raise RuntimeError("A chave do provedor de IA não está configurada.")
+    return OpenAI(
+        api_key=config.GEMINI_API_KEY,
+        base_url=config.GEMINI_BASE_URL,
+        timeout=30.0,
+    )
 
 
 FORBIDDEN_OUTPUT_MARKERS = [
@@ -180,8 +184,8 @@ LAUDO ORIGINAL:
 """
 
     try:
-        response = client.chat.completions.create(
-            model=config.DEEPSEEK_MODEL,
+        response = _create_client().chat.completions.create(
+            model=config.GEMINI_MODEL,
             messages=[
                 {
                     "role": "system",
@@ -199,7 +203,7 @@ LAUDO ORIGINAL:
             temperature=0,
         )
     except Exception:
-        logger.warning("DeepSeek narrative generation failed; returning original technical report")
+        logger.warning("AI provider narrative generation failed; returning original technical report")
         return _empty_response(technical_report)
 
     improved_report = response.choices[0].message.content or technical_report

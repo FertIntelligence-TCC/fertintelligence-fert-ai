@@ -8,7 +8,7 @@ from app.core.config import get_allowed_origins
 def create_app() -> FastAPI:
     application = FastAPI(
         title="FertIntelligence Fert AI",
-        description="Microserviço RAG agronômico com DeepSeek para o FertIntelligence.",
+        description="Microserviço RAG agronômico para o FertIntelligence.",
         version="0.2.0",
     )
 

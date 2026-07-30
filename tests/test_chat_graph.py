@@ -91,10 +91,10 @@ def test_graph_propagates_llm_failure():
     graph = build_chat_graph(
         retriever=lambda _question, _top_k: [],
         completer=lambda _prompt: (_ for _ in ()).throw(
-            RuntimeError("DeepSeek indisponível")
+            RuntimeError("Provedor de IA indisponível")
         ),
     )
-    with pytest.raises(RuntimeError, match="DeepSeek"):
+    with pytest.raises(RuntimeError, match="Provedor de IA"):
         graph.invoke(base_state())
 
 
